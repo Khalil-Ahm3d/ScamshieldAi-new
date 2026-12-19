@@ -1,11 +1,7 @@
 import streamlit as st
 import os
 from modules.message_analyzer import analyze_message
-from modules.report_export import (
-    build_report,
-    json_bytes,
-    pdf_bytes
-)
+from modules.report_export import build_report, json_bytes, pdf_bytes
 
 st.set_page_config(
     page_title="Scam Shield",
@@ -374,6 +370,28 @@ hr {{ border-color: {BORDER} !important; }}
     color: {MUTED};
     font-size: 13px;
 }}
+
+/* High-contrast analysis metrics: prevent faded risk/confidence text */
+div[data-testid="stMetric"] {
+    background: #FFFFFF !important;
+    border: 1px solid #C9D6EA !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+    opacity: 1 !important;
+}
+div[data-testid="stMetric"] label,
+div[data-testid="stMetric"] label p,
+div[data-testid="stMetricValue"],
+div[data-testid="stMetricValue"] div {
+    color: #0B2A4A !important;
+    -webkit-text-fill-color: #0B2A4A !important;
+    opacity: 1 !important;
+    font-weight: 800 !important;
+}
+div[data-testid="stMetricValue"] {
+    font-size: 28px !important;
+}
+
 </style>
 """,
     unsafe_allow_html=True,
@@ -527,7 +545,7 @@ if st.session_state["result_state"] == "done":
     with m_col2:
         st.metric(
             t["confidence_label"],
-            f"{data['confidence']}%" if data["confidence"] else "—",
+            f"{data['confidence']}%" if data.get("confidence") else "Not calculated",
         )
 
     if data["confidence"]:
@@ -551,6 +569,34 @@ if st.session_state["result_state"] == "done":
             status = item["status"].replace("_", " ").title()
             st.write(f"- `{item['url']}` — **{status}** ({item.get('source','')})")
         st.caption("No match does not mean a URL is safe. The app checks reputation feeds; it does not open submitted links.")
+
+    # ---------- DOWNLOADABLE SCAN REPORTS ----------
+    report_data = build_report(message, data, lang)
+    pdf_report = pdf_bytes(report_data)
+    json_report = json_bytes(report_data)
+
+    st.markdown("### Download Your Scan Report")
+    report_pdf_col, report_json_col = st.columns(2)
+
+    with report_pdf_col:
+        st.download_button(
+            "📄 Download PDF Report",
+            data=pdf_report,
+            file_name="scam-shield-report.pdf",
+            mime="application/pdf",
+            use_container_width=True,
+            key="download_scam_shield_pdf",
+        )
+
+    with report_json_col:
+        st.download_button(
+            "🧾 Download JSON Report",
+            data=json_report,
+            file_name="scam-shield-report.json",
+            mime="application/json",
+            use_container_width=True,
+            key="download_scam_shield_json",
+        )
 else:
     st.markdown(
         f"""
@@ -590,6 +636,7 @@ st.markdown(
     f'<div class="footer">{t["footer"]}</div>',
     unsafe_allow_html=True,
 )
+
 
 
         
