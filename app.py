@@ -2,6 +2,9 @@ import streamlit as st
 import os
 from modules.message_analyzer import analyze_message
 from html import escape as html_escape
+import importlib
+import modules.report_export as _report_export
+importlib.reload(_report_export)  # always use the latest report code, never a stale cached copy
 from modules.report_export import build_report, json_bytes, pdf_bytes, pdf_preview_images
 
 st.set_page_config(
@@ -792,7 +795,9 @@ if st.session_state["result_state"] == "done":
 
     # ---------- DOWNLOADABLE SCAN REPORTS ----------
     reports = st.session_state.get("reports")
-    if reports is None:  # e.g. an older session without reports yet
+    # Rebuild if there are no reports yet, or if they were made by older report text (stale session)
+    _saved_limits = ((reports or {}).get("English", {}).get("report", {}) or {}).get("limitations")
+    if reports is None or _saved_limits != _report_export.STRINGS["English"]["limitations"]:
         reports = build_all_reports(message, data)
         st.session_state["reports"] = reports
 
@@ -906,8 +911,6 @@ st.markdown(
     f'<div class="footer">{t["footer"]}</div>',
     unsafe_allow_html=True,
 )
-
-
 
 
 
