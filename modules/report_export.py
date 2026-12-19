@@ -213,7 +213,7 @@ STRINGS = {
         "limitations": [
             "This report is an automated screening aid, not proof of fraud.",
             "A URL with no threat-feed match is not guaranteed safe.",
-            "Message classification currently uses rule-based checks.",
+            "Message analysis uses the Groq LLM together with rule-based and link reputation checks.",
             "Confidence is not calculated because the system is not a calibrated AI model.",
             "Submitted URLs are checked against reputation feeds; destination pages are not opened.",
         ],
@@ -260,7 +260,7 @@ STRINGS = {
         "limitations": [
             "یہ رپورٹ ایک خودکار جانچ کا معاون ہے، دھوکہ دہی کا ثبوت نہیں۔",
             "جس لنک کا تھریٹ فیڈ میں کوئی میچ نہ ملے، اس کے محفوظ ہونے کی ضمانت نہیں۔",
-            "پیغام کی درجہ بندی فی الحال اصولوں پر مبنی جانچ سے کی جاتی ہے۔",
+            "پیغام کا تجزیہ Groq LLM کے ساتھ اصولوں پر مبنی جانچ اور لنک کی ساکھ کی جانچ کی مدد سے کیا جاتا ہے۔",
             "یقین کی شرح شمار نہیں کی جاتی کیونکہ یہ نظام کیلبریٹڈ اے آئی ماڈل نہیں ہے۔",
             "جمع کرائے گئے لنکس کو ساکھ کی فہرستوں سے جانچا جاتا ہے؛ منزل کے صفحات کھولے نہیں جاتے۔",
         ],
