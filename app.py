@@ -9,14 +9,60 @@ st.set_page_config(
     layout="centered",
 )
 
-# ---------- PALETTE ----------
-NAVY = "#0B2A4A"      # main text, hero start
-BLUE = "#0B2A4A"      # single accent colour (navy blue)
-BLUE_DARK = "#163E6E"  # hover (slightly lighter navy)
-MUTED = "#5B6B82"     # secondary text
-BORDER = "#C9D6EA"    # input / card borders
-BG = "#F3F6FB"        # page background
-WHITE = "#FFFFFF"
+# ---------- THEMES ----------
+THEMES = {
+    "Light": {
+        "text": "#0B2A4A", "accent": "#0B2A4A", "accent_hover": "#163E6E",
+        "on_accent": "#FFFFFF", "muted": "#5B6B82", "border": "#C9D6EA",
+        "bg": "#F3F6FB", "surface": "#FFFFFF", "soft": "#EEF3FF",
+        "side": "#8FA6C4", "placeholder": "#8A9AB3",
+        "hero_a": "#0B2A4A", "hero_b": "#1B4B82",
+        "note_bg": "#FFF7E0", "note_border": "#F0DB9A", "note_text": "#6B5300",
+        "scam": "#C0392B", "scam_bg": "#FDEDEC",
+        "susp": "#D97706", "susp_bg": "#FFF7E0",
+        "safe": "#1E7E34", "safe_bg": "#EAFAF1",
+    },
+    "Dark": {
+        "text": "#E6EEF9", "accent": "#4DA3FF", "accent_hover": "#78BBFF",
+        "on_accent": "#06121F", "muted": "#9FB0C8", "border": "#2A3B55",
+        "bg": "#0E1621", "surface": "#172233", "soft": "#1F2F47",
+        "side": "#3C5A85", "placeholder": "#7589A6",
+        "hero_a": "#12304F", "hero_b": "#1F5A99",
+        "note_bg": "#2B2410", "note_border": "#5A4A1A", "note_text": "#F2D98A",
+        "scam": "#FF6B5E", "scam_bg": "#3A1A1A",
+        "susp": "#FBBF24", "susp_bg": "#3A2E0F",
+        "safe": "#4ADE80", "safe_bg": "#12301C",
+    },
+    "Emerald": {
+        "text": "#0B3B2E", "accent": "#0F7A5A", "accent_hover": "#12936D",
+        "on_accent": "#FFFFFF", "muted": "#4F6F64", "border": "#BFDCD0",
+        "bg": "#F0F7F4", "surface": "#FFFFFF", "soft": "#E4F3EC",
+        "side": "#8CC3AE", "placeholder": "#7FA395",
+        "hero_a": "#0B3B2E", "hero_b": "#148063",
+        "note_bg": "#FFF7E0", "note_border": "#F0DB9A", "note_text": "#6B5300",
+        "scam": "#C0392B", "scam_bg": "#FDEDEC",
+        "susp": "#D97706", "susp_bg": "#FFF7E0",
+        "safe": "#1E7E34", "safe_bg": "#EAFAF1",
+    },
+}
+
+# Active theme (read before the selector is drawn, same trick as language)
+theme_name = st.session_state.get("theme", "Light")
+if theme_name not in THEMES:
+    theme_name = "Light"
+P = THEMES[theme_name]
+
+NAVY = P["text"]              # main text
+BLUE = P["accent"]            # accent colour
+BLUE_DARK = P["accent_hover"]  # hover
+ON_ACCENT = P["on_accent"]    # text on accent-coloured surfaces
+MUTED = P["muted"]            # secondary text
+BORDER = P["border"]
+BG = P["bg"]
+WHITE = P["surface"]          # card / input surface
+SOFT = P["soft"]
+SIDE = P["side"]
+PLACEHOLDER = P["placeholder"]
 
 # ---------- TEXT (English / Urdu) ----------
 TEXT = {
@@ -26,6 +72,8 @@ TEXT = {
         "intro_title": "Stay One Step Ahead of Scammers",
         "intro": "Analyze suspicious SMS, email and WhatsApp messages to spot possible online fraud.",
         "lang_label": "Language",
+        "theme_label": "Theme",
+        "themes": {"Light": "☀️ Light", "Dark": "🌙 Dark", "Emerald": "🌿 Emerald"},
         "input_title": "📩 Check a Suspicious Message",
         "input_label": "Paste your message below",
         "placeholder": "Paste your suspicious SMS, email or WhatsApp message here...",
@@ -69,6 +117,8 @@ TEXT = {
         "intro_title": "دھوکہ بازوں سے ایک قدم آگے رہیں",
         "intro": "مشکوک ایس ایم ایس، ای میل اور واٹس ایپ پیغامات چیک کریں تاکہ آن لائن فراڈ کی نشاندہی ہو سکے۔",
         "lang_label": "زبان",
+        "theme_label": "تھیم",
+        "themes": {"Light": "☀️ روشن", "Dark": "🌙 گہرا", "Emerald": "🌿 زمردی"},
         "input_title": "📩 مشکوک پیغام چیک کریں",
         "input_label": "اپنا پیغام یہاں پیسٹ کریں",
         "placeholder": "اپنا مشکوک ایس ایم ایس، ای میل یا واٹس ایپ پیغام یہاں پیسٹ کریں...",
@@ -187,8 +237,46 @@ label, label p,
     {urdu_font}
 }}
 
+[data-testid="stMarkdownContainer"] h1,
+[data-testid="stMarkdownContainer"] h2,
+[data-testid="stMarkdownContainer"] h3,
+[data-testid="stMarkdownContainer"] h4,
+[data-testid="stMarkdownContainer"] p,
+[data-testid="stMarkdownContainer"] li {{
+    color: {NAVY};
+}}
+[data-testid="stMarkdownContainer"] code {{
+    background: {SOFT};
+    color: {NAVY};
+}}
+
+/* Download buttons: solid accent background, always-readable text */
+[data-testid="stDownloadButton"] button,
+.stDownloadButton button {{
+    background-color: {BLUE} !important;
+    border: 1px solid {BLUE} !important;
+    border-radius: 10px !important;
+    height: 52px;
+    font-weight: 700;
+    transition: all 0.15s ease;
+}}
+[data-testid="stDownloadButton"] button *,
+.stDownloadButton button * {{
+    color: {ON_ACCENT} !important;
+    -webkit-text-fill-color: {ON_ACCENT} !important;
+    opacity: 1 !important;
+    font-size: 16px;
+    font-weight: 700;
+}}
+[data-testid="stDownloadButton"] button:hover,
+.stDownloadButton button:hover {{
+    background-color: {BLUE_DARK} !important;
+    border-color: {BLUE_DARK} !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}}
+
 .hero {{
-    background: linear-gradient(135deg, {NAVY} 0%, #1B4B82 100%);
+    background: linear-gradient(135deg, {P['hero_a']} 0%, {P['hero_b']} 100%);
     border-radius: 18px;
     padding: 30px 20px 26px 20px;
     text-align: center;
@@ -196,7 +284,7 @@ label, label p,
     box-shadow: 0 8px 24px rgba(11, 42, 74, 0.20);
 }}
 .main-title {{
-    color: {WHITE};
+    color: #FFFFFF;
     font-size: 44px;
     font-weight: 800;
     margin: 0;
@@ -254,7 +342,7 @@ div[role="radiogroup"] label[data-baseweb="radio"]:has(input:checked) {{
     border-color: {BLUE};
 }}
 div[role="radiogroup"] label[data-baseweb="radio"]:has(input:checked) p {{
-    color: {WHITE} !important;
+    color: {ON_ACCENT} !important;
 }}
 
 .stButton > button {{
@@ -267,11 +355,11 @@ div[role="radiogroup"] label[data-baseweb="radio"]:has(input:checked) p {{
 .stButton > button[data-testid="stBaseButton-primary"] {{
     background-color: {BLUE};
     border: 1px solid {BLUE};
-    color: {WHITE};
+    color: {ON_ACCENT};
 }}
 .stButton > button[kind="primary"] p,
 .stButton > button[data-testid="stBaseButton-primary"] p {{
-    color: {WHITE} !important;
+    color: {ON_ACCENT} !important;
 }}
 .stButton > button[kind="primary"]:hover,
 .stButton > button[data-testid="stBaseButton-primary"]:hover {{
@@ -291,7 +379,7 @@ div[role="radiogroup"] label[data-baseweb="radio"]:has(input:checked) p {{
 .stButton > button[kind="secondary"]:hover,
 .stButton > button[data-testid="stBaseButton-secondary"]:hover {{
     border-color: {BLUE};
-    background-color: #EEF3FF;
+    background-color: {SOFT};
 }}
 
 div[data-baseweb="textarea"],
@@ -304,7 +392,7 @@ div[data-baseweb="textarea"] {{
 }}
 div[data-baseweb="textarea"]:focus-within {{
     border-color: {BLUE} !important;
-    box-shadow: 0 0 0 3px rgba(11, 42, 74, 0.18);
+    box-shadow: 0 0 0 3px {BLUE}33;
 }}
 .stTextArea textarea {{
     background-color: {WHITE} !important;
@@ -315,8 +403,8 @@ div[data-baseweb="textarea"]:focus-within {{
     {urdu_font}
 }}
 .stTextArea textarea::placeholder {{
-    color: #8A9AB3 !important;
-    -webkit-text-fill-color: #8A9AB3;
+    color: {PLACEHOLDER} !important;
+    -webkit-text-fill-color: {PLACEHOLDER};
     opacity: 1;
 }}
 
@@ -325,7 +413,7 @@ div[data-baseweb="textarea"]:focus-within {{
     padding: 22px;
     border-radius: 14px;
     border: 1px solid {BORDER};
-    border-{border_side}: 6px solid #8FA6C4;
+    border-{border_side}: 6px solid {SIDE};
     box-shadow: 0 2px 10px rgba(11, 42, 74, 0.06);
     direction: {direction};
     text-align: {align};
@@ -352,9 +440,9 @@ div[data-baseweb="textarea"]:focus-within {{
 .tip-text  {{ color: {MUTED}; font-size: 13px; {"line-height: 2;" if is_rtl else ""} }}
 
 .privacy-note {{
-    background: #FFF7E0;
-    border: 1px solid #F0DB9A;
-    color: #6B5300;
+    background: {P['note_bg']};
+    border: 1px solid {P['note_border']};
+    color: {P['note_text']};
     border-radius: 10px;
     padding: 10px 14px;
     font-size: 14px;
@@ -373,8 +461,8 @@ hr {{ border-color: {BORDER} !important; }}
 
 /* High-contrast analysis metrics: prevent faded risk/confidence text */
 div[data-testid="stMetric"] {{
-    background: #FFFFFF !important;
-    border: 1px solid #C9D6EA !important;
+    background: {WHITE} !important;
+    border: 1px solid {BORDER} !important;
     border-radius: 12px !important;
     padding: 16px !important;
     opacity: 1 !important;
@@ -383,8 +471,8 @@ div[data-testid="stMetric"] label,
 div[data-testid="stMetric"] label p,
 div[data-testid="stMetricValue"],
 div[data-testid="stMetricValue"] div {{
-    color: #0B2A4A !important;
-    -webkit-text-fill-color: #0B2A4A !important;
+    color: {NAVY} !important;
+    -webkit-text-fill-color: {NAVY} !important;
     opacity: 1 !important;
     font-weight: 800 !important;
 }}
@@ -409,14 +497,23 @@ st.markdown(
 )
 
 # ---------- LANGUAGE SELECTION ----------
-st.radio(
-    t["lang_label"],
-    ["English", "Urdu"],
-    key="lang",
-    horizontal=True,
-    label_visibility="collapsed",
-    format_func=lambda x: "English" if x == "English" else "اردو",
-)
+sel_lang, sel_theme = st.columns(2)
+with sel_lang:
+    st.radio(
+        t["lang_label"],
+        ["English", "Urdu"],
+        key="lang",
+        horizontal=True,
+        format_func=lambda x: "English" if x == "English" else "اردو",
+    )
+with sel_theme:
+    st.radio(
+        t["theme_label"],
+        list(THEMES.keys()),
+        key="theme",
+        horizontal=True,
+        format_func=lambda x: t["themes"][x],
+    )
 
 # ---------- INTRODUCTION ----------
 st.markdown(
@@ -511,9 +608,9 @@ if st.session_state["result_state"] == "done":
     data = st.session_state["analysis"]
 
     verdict_map = {
-        "scam": (t["verdict_scam"], "#C0392B", "#FDEDEC"),
-        "suspicious": (t["verdict_suspicious"], "#D97706", "#FFF7E0"),
-        "safe": (t["verdict_safe"], "#1E7E34", "#EAFAF1"),
+        "scam": (t["verdict_scam"], P["scam"], P["scam_bg"]),
+        "suspicious": (t["verdict_suspicious"], P["susp"], P["susp_bg"]),
+        "safe": (t["verdict_safe"], P["safe"], P["safe_bg"]),
         "pending": (t["verdict_pending"], BLUE, WHITE),
     }
     v_label, v_color, v_bg = verdict_map.get(data["verdict"], verdict_map["pending"])
