@@ -1,6 +1,11 @@
 import streamlit as st
 import os
 from modules.message_analyzer import analyze_message
+from modules.report_export import (
+    build_report,
+    json_bytes,
+    pdf_bytes
+)
 
 st.set_page_config(
     page_title="Scam Shield",
