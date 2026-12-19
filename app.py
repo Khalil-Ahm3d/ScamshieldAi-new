@@ -1,7 +1,8 @@
 import streamlit as st
 import os
 from modules.message_analyzer import analyze_message
-from modules.report_export import build_report, json_bytes, pdf_bytes
+from html import escape as html_escape
+from modules.report_export import build_report, json_bytes, pdf_bytes, pdf_preview_images
 
 st.set_page_config(
     page_title="Scam Shield",
@@ -12,10 +13,11 @@ st.set_page_config(
 # ---------- THEMES ----------
 THEMES = {
     "Light": {
+        "scheme": "light",
         "text": "#0B2A4A", "accent": "#0B2A4A", "accent_hover": "#163E6E",
         "on_accent": "#FFFFFF", "muted": "#5B6B82", "border": "#C9D6EA",
         "bg": "#F3F6FB", "surface": "#FFFFFF", "soft": "#EEF3FF",
-        "side": "#8FA6C4", "placeholder": "#8A9AB3",
+        "side": "#8FA6C4", "placeholder": "#8A9AB3", "ring": "rgba(11, 42, 74, 0.18)",
         "hero_a": "#0B2A4A", "hero_b": "#1B4B82",
         "note_bg": "#FFF7E0", "note_border": "#F0DB9A", "note_text": "#6B5300",
         "scam": "#C0392B", "scam_bg": "#FDEDEC",
@@ -23,10 +25,11 @@ THEMES = {
         "safe": "#1E7E34", "safe_bg": "#EAFAF1",
     },
     "Dark": {
+        "scheme": "dark",
         "text": "#E6EEF9", "accent": "#4DA3FF", "accent_hover": "#78BBFF",
         "on_accent": "#06121F", "muted": "#9FB0C8", "border": "#2A3B55",
         "bg": "#0E1621", "surface": "#172233", "soft": "#1F2F47",
-        "side": "#3C5A85", "placeholder": "#7589A6",
+        "side": "#3C5A85", "placeholder": "#7589A6", "ring": "rgba(77, 163, 255, 0.30)",
         "hero_a": "#12304F", "hero_b": "#1F5A99",
         "note_bg": "#2B2410", "note_border": "#5A4A1A", "note_text": "#F2D98A",
         "scam": "#FF6B5E", "scam_bg": "#3A1A1A",
@@ -34,10 +37,11 @@ THEMES = {
         "safe": "#4ADE80", "safe_bg": "#12301C",
     },
     "Emerald": {
+        "scheme": "light",
         "text": "#0B3B2E", "accent": "#0F7A5A", "accent_hover": "#12936D",
         "on_accent": "#FFFFFF", "muted": "#4F6F64", "border": "#BFDCD0",
         "bg": "#F0F7F4", "surface": "#FFFFFF", "soft": "#E4F3EC",
-        "side": "#8CC3AE", "placeholder": "#7FA395",
+        "side": "#8CC3AE", "placeholder": "#7FA395", "ring": "rgba(15, 122, 90, 0.20)",
         "hero_a": "#0B3B2E", "hero_b": "#148063",
         "note_bg": "#FFF7E0", "note_border": "#F0DB9A", "note_text": "#6B5300",
         "scam": "#C0392B", "scam_bg": "#FDEDEC",
@@ -45,13 +49,33 @@ THEMES = {
         "safe": "#1E7E34", "safe_bg": "#EAFAF1",
     },
 }
+# "System" is not a palette of its own: it uses Light or Dark depending on the
+# device/browser setting and follows it live (CSS prefers-color-scheme).
+THEME_OPTIONS = ["System", "Light", "Dark", "Emerald"]
 
-# Active theme (read before the selector is drawn, same trick as language)
-theme_name = st.session_state.get("theme", "Light")
-if theme_name not in THEMES:
-    theme_name = "Light"
-P = THEMES[theme_name]
+theme_name = st.session_state.get("theme", "System")
+if theme_name not in THEME_OPTIONS:
+    theme_name = "System"
 
+
+def _css_vars(palette):
+    body = "".join(
+        f"--{k.replace('_', '-')}: {v};" for k, v in palette.items() if k != "scheme"
+    )
+    return f"color-scheme: {palette['scheme']};{body}"
+
+
+if theme_name == "System":
+    theme_css = (
+        f":root {{ {_css_vars(THEMES['Light'])} }}\n"
+        f"@media (prefers-color-scheme: dark) {{ :root {{ {_css_vars(THEMES['Dark'])} }} }}"
+    )
+else:
+    theme_css = f":root {{ {_css_vars(THEMES[theme_name])} }}"
+
+# The rest of the file uses these names inside the CSS / inline styles; they are
+# CSS variables, so the colours switch instantly with the active theme.
+P = {k: f"var(--{k.replace('_', '-')})" for k in THEMES["Light"] if k != "scheme"}
 NAVY = P["text"]              # main text
 BLUE = P["accent"]            # accent colour
 BLUE_DARK = P["accent_hover"]  # hover
@@ -73,7 +97,17 @@ TEXT = {
         "intro": "Analyze suspicious SMS, email and WhatsApp messages to spot possible online fraud.",
         "lang_label": "Language",
         "theme_label": "Theme",
-        "themes": {"Light": "☀️ Light", "Dark": "🌙 Dark", "Emerald": "🌿 Emerald"},
+        "themes": {"System": "💻 System", "Light": "☀️ Light", "Dark": "🌙 Dark", "Emerald": "🌿 Emerald"},
+        "download_title": "Download Your Scan Report",
+        "pdf_en_btn": "📄 PDF Report (English)",
+        "pdf_ur_btn": "📄 PDF Report (اردو)",
+        "json_btn": "🧾 JSON Report",
+        "preview_title": "Preview",
+        "preview_pdf": "📄 PDF preview",
+        "preview_json": "🧾 JSON preview",
+        "preview_lang": "PDF language",
+        "preview_unavailable": "PDF preview is not available right now, but the download buttons still work.",
+        "urdu_pdf_unavailable": "The Urdu PDF could not be created",
         "input_title": "📩 Check a Suspicious Message",
         "input_label": "Paste your message below",
         "placeholder": "Paste your suspicious SMS, email or WhatsApp message here...",
@@ -118,7 +152,17 @@ TEXT = {
         "intro": "مشکوک ایس ایم ایس، ای میل اور واٹس ایپ پیغامات چیک کریں تاکہ آن لائن فراڈ کی نشاندہی ہو سکے۔",
         "lang_label": "زبان",
         "theme_label": "تھیم",
-        "themes": {"Light": "☀️ روشن", "Dark": "🌙 گہرا", "Emerald": "🌿 زمردی"},
+        "themes": {"System": "💻 سسٹم", "Light": "☀️ روشن", "Dark": "🌙 گہرا", "Emerald": "🌿 زمردی"},
+        "download_title": "اپنی اسکین رپورٹ ڈاؤن لوڈ کریں",
+        "pdf_en_btn": "📄 PDF رپورٹ (English)",
+        "pdf_ur_btn": "📄 اردو PDF رپورٹ",
+        "json_btn": "🧾 JSON رپورٹ",
+        "preview_title": "پیش منظر",
+        "preview_pdf": "📄 PDF پیش منظر",
+        "preview_json": "🧾 JSON پیش منظر",
+        "preview_lang": "PDF کی زبان",
+        "preview_unavailable": "PDF کا پیش منظر ابھی دستیاب نہیں، لیکن ڈاؤن لوڈ بٹن کام کرتے ہیں۔",
+        "urdu_pdf_unavailable": "اردو PDF نہیں بن سکی",
         "input_title": "📩 مشکوک پیغام چیک کریں",
         "input_label": "اپنا پیغام یہاں پیسٹ کریں",
         "placeholder": "اپنا مشکوک ایس ایم ایس، ای میل یا واٹس ایپ پیغام یہاں پیسٹ کریں...",
@@ -161,6 +205,7 @@ TEXT = {
 # ---------- SESSION STATE ----------
 st.session_state.setdefault("message", "")
 st.session_state.setdefault("result_state", "empty")  # "empty" | "done"
+st.session_state.setdefault("reports", None)
 st.session_state.setdefault(
     "analysis",
     {
@@ -179,9 +224,33 @@ def load_example():
     st.session_state["result_state"] = "empty"
 
 
+def build_all_reports(message, analysis):
+    """Create the English + Urdu reports once per scan (PDF, JSON and data)."""
+    reports = {}
+    for report_lang in ("English", "Urdu"):
+        report = build_report(message, analysis, report_lang)
+        try:
+            pdf, error = pdf_bytes(report, report_lang), None
+        except Exception as exc:  # e.g. missing Urdu font / package
+            pdf, error = None, str(exc)
+        reports[report_lang] = {
+            "report": report,
+            "json": json_bytes(report),
+            "pdf": pdf,
+            "error": error,
+        }
+    return reports
+
+
+@st.cache_data(show_spinner=False)
+def render_pdf_preview(pdf_data):
+    return pdf_preview_images(pdf_data)
+
+
 def clear_message():
     st.session_state["message"] = ""
     st.session_state["result_state"] = "empty"
+    st.session_state["reports"] = None
     st.session_state["analysis"] = {
         "verdict": "pending",
         "summary": "",
@@ -205,6 +274,8 @@ st.markdown(
     f"""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+
+{theme_css}
 
 #MainMenu, footer {{ visibility: hidden; }}
 header[data-testid="stHeader"] {{ background: transparent; }}
@@ -273,6 +344,42 @@ label, label p,
     background-color: {BLUE_DARK} !important;
     border-color: {BLUE_DARK} !important;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}}
+
+/* Tabs (report previews) */
+[data-baseweb="tab-list"] {{ gap: 6px; }}
+button[data-baseweb="tab"] p {{
+    color: {MUTED} !important;
+    font-weight: 600;
+}}
+button[data-baseweb="tab"][aria-selected="true"] p {{
+    color: {NAVY} !important;
+}}
+[data-baseweb="tab-highlight"] {{ background-color: {BLUE} !important; }}
+[data-baseweb="tab-border"] {{ background-color: {BORDER} !important; }}
+
+/* Report previews */
+[data-testid="stImage"] img {{
+    border: 1px solid {BORDER};
+    border-radius: 8px;
+    margin-bottom: 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.10);
+}}
+.json-preview {{
+    background: {WHITE};
+    color: {NAVY};
+    border: 1px solid {BORDER};
+    border-radius: 12px;
+    padding: 14px 16px;
+    max-height: 440px;
+    overflow: auto;
+    direction: ltr;
+    text-align: left;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
 }}
 
 .hero {{
@@ -392,7 +499,7 @@ div[data-baseweb="textarea"] {{
 }}
 div[data-baseweb="textarea"]:focus-within {{
     border-color: {BLUE} !important;
-    box-shadow: 0 0 0 3px {BLUE}33;
+    box-shadow: 0 0 0 3px {P['ring']};
 }}
 .stTextArea textarea {{
     background-color: {WHITE} !important;
@@ -497,7 +604,7 @@ st.markdown(
 )
 
 # ---------- LANGUAGE SELECTION ----------
-sel_lang, sel_theme = st.columns(2)
+sel_lang, sel_theme = st.columns([2, 3])
 with sel_lang:
     st.radio(
         t["lang_label"],
@@ -509,7 +616,7 @@ with sel_lang:
 with sel_theme:
     st.radio(
         t["theme_label"],
-        list(THEMES.keys()),
+        THEME_OPTIONS,
         key="theme",
         horizontal=True,
         format_func=lambda x: t["themes"][x],
@@ -591,8 +698,11 @@ if check_clicked:
         summary = result["safe_next_step"]
         st.session_state["analysis"] = {
             "verdict": verdict, "summary": summary, "risk_level": risk,
-            "confidence": 0, "reasons": result["reasons"], "links": result["links"]
+            "confidence": 0, "reasons": result["reasons"], "links": result["links"],
+            "reasons_en": result["reasons_en"], "reasons_ur": result["reasons_ur"],
+            "summary_en": result["safe_next_step_en"], "summary_ur": result["safe_next_step_ur"],
         }
+        st.session_state["reports"] = build_all_reports(message, st.session_state["analysis"])
     else:
         st.session_state["result_state"] = "empty"
         st.warning(t["warn_empty"])
@@ -668,31 +778,81 @@ if st.session_state["result_state"] == "done":
         st.caption("No match does not mean a URL is safe. The app checks reputation feeds; it does not open submitted links.")
 
     # ---------- DOWNLOADABLE SCAN REPORTS ----------
-    report_data = build_report(message, data, lang)
-    pdf_report = pdf_bytes(report_data)
-    json_report = json_bytes(report_data)
+    reports = st.session_state.get("reports")
+    if reports is None:  # e.g. an older session without reports yet
+        reports = build_all_reports(message, data)
+        st.session_state["reports"] = reports
 
-    st.markdown("### Download Your Scan Report")
-    report_pdf_col, report_json_col = st.columns(2)
+    st.markdown(
+        f'<div class="section-title rtl-block">{t["download_title"]}</div>',
+        unsafe_allow_html=True,
+    )
 
-    with report_pdf_col:
+    dl_en, dl_ur, dl_json = st.columns(3)
+    with dl_en:
         st.download_button(
-            "📄 Download PDF Report",
-            data=pdf_report,
-            file_name="scam-shield-report.pdf",
+            t["pdf_en_btn"],
+            data=reports["English"]["pdf"] or b"",
+            file_name="scam-shield-report-en.pdf",
             mime="application/pdf",
             use_container_width=True,
-            key="download_scam_shield_pdf",
+            disabled=reports["English"]["pdf"] is None,
+            key="download_scam_shield_pdf_en",
         )
-
-    with report_json_col:
+    with dl_ur:
         st.download_button(
-            "🧾 Download JSON Report",
-            data=json_report,
+            t["pdf_ur_btn"],
+            data=reports["Urdu"]["pdf"] or b"",
+            file_name="scam-shield-report-ur.pdf",
+            mime="application/pdf",
+            use_container_width=True,
+            disabled=reports["Urdu"]["pdf"] is None,
+            key="download_scam_shield_pdf_ur",
+        )
+    with dl_json:
+        st.download_button(
+            t["json_btn"],
+            data=reports[lang]["json"],
             file_name="scam-shield-report.json",
             mime="application/json",
             use_container_width=True,
             key="download_scam_shield_json",
+        )
+
+    if reports["Urdu"]["error"]:
+        st.warning(f"{t['urdu_pdf_unavailable']}: {reports['Urdu']['error']}")
+
+    # ---------- PREVIEWS ----------
+    st.markdown(
+        f'<div class="section-title rtl-block" style="font-size:17px;">{t["preview_title"]}</div>',
+        unsafe_allow_html=True,
+    )
+    tab_pdf, tab_json = st.tabs([t["preview_pdf"], t["preview_json"]])
+
+    with tab_pdf:
+        preview_lang = st.radio(
+            t["preview_lang"],
+            ["English", "Urdu"],
+            index=1 if lang == "Urdu" else 0,
+            horizontal=True,
+            format_func=lambda x: "English" if x == "English" else "اردو",
+            key=f"preview_lang_{lang}",
+        )
+        preview_pdf = reports[preview_lang]["pdf"]
+        if preview_pdf is None:
+            st.info(t["preview_unavailable"])
+        else:
+            try:
+                for page_png in render_pdf_preview(preview_pdf):
+                    st.image(page_png)
+            except Exception:
+                st.info(t["preview_unavailable"])
+
+    with tab_json:
+        json_text = reports[lang]["json"].decode("utf-8")
+        st.markdown(
+            f'<pre class="json-preview">{html_escape(json_text)}</pre>',
+            unsafe_allow_html=True,
         )
 else:
     st.markdown(
@@ -733,11 +893,6 @@ st.markdown(
     f'<div class="footer">{t["footer"]}</div>',
     unsafe_allow_html=True,
 )
-   
-
-
-
-
 
 
 
