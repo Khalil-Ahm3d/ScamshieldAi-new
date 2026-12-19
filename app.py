@@ -702,6 +702,10 @@ if check_clicked:
             "reasons_en": result["reasons_en"], "reasons_ur": result["reasons_ur"],
             "summary_en": result["safe_next_step_en"], "summary_ur": result["safe_next_step_ur"],
         }
+        st.session_state["engine_status"] = {
+            "engine": result.get("engine", "rules"),
+            "note": result.get("engine_note", ""),
+        }
         st.session_state["reports"] = build_all_reports(message, st.session_state["analysis"])
     else:
         st.session_state["result_state"] = "empty"
@@ -743,6 +747,15 @@ if st.session_state["result_state"] == "done":
         f'<div class="section-title rtl-block" style="font-size:17px;">{t["report_title"]}</div>',
         unsafe_allow_html=True,
     )
+    engine_status = st.session_state.get("engine_status")
+    if engine_status:
+        if engine_status["engine"] == "groq":
+            st.caption("✅ Checked with the Groq AI model and the link reputation feeds.")
+        elif engine_status["note"]:
+            st.warning("⚠️ The Groq AI model could not be used, so rule-based checks were used instead. " + engine_status["note"])
+        else:
+            st.caption("ℹ️ Groq AI is not set up (add GROQ_API_KEY in Streamlit Secrets). Rule-based checks were used.")
+
     m_col1, m_col2 = st.columns(2)
     with m_col1:
         st.metric(
@@ -893,7 +906,6 @@ st.markdown(
     f'<div class="footer">{t["footer"]}</div>',
     unsafe_allow_html=True,
 )
-
 
 
 
