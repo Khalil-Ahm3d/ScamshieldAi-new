@@ -13,7 +13,7 @@ A Streamlit app for checking suspicious messages and URLs.
 pip install -r requirements.txt
 streamlit run app.py
 ```
-## Live dema
+## Live demo
 https://scamshieldai-new.streamlit.app/
 
 ## Private keys (Streamlit Secrets)
